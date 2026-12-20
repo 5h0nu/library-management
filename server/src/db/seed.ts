@@ -6,6 +6,7 @@ import {
   SEED_BOOKSHELVES,
   SEED_BORROW_RECORDS,
   SEED_CATEGORIES,
+  SEED_DEPARTMENTS,
   SEED_FINES,
   SEED_FLOORS,
   SEED_FURNITURE,
@@ -54,6 +55,7 @@ export async function ensureSeeded(force = false): Promise<void> {
         'book_locations',
         'books',
         'book_categories',
+        'departments',
         'bookshelves',
         'seats',
         'library_zones',
@@ -171,6 +173,14 @@ export async function ensureSeeded(force = false): Promise<void> {
         [c.categoryId, c.name, c.color]
       );
       categoryIdMap.set(c.name, (res as { insertId: number }).insertId);
+    }
+
+    // 5b. Departments / Branches
+    for (const d of SEED_DEPARTMENTS) {
+      await conn.query(
+        'INSERT IGNORE INTO departments (department_code, name, branch_code) VALUES (?, ?, ?)',
+        [d.departmentId, d.name, d.code]
+      );
     }
 
     // 6. Books & Book Locations
@@ -413,6 +423,19 @@ export async function ensureSeeded(force = false): Promise<void> {
 }
 
 async function ensureBookCopiesAndPricingBackfilled(): Promise<void> {
+  // Ensure departments (including AIML) are seeded even on already-populated DBs
+  const [deptCountRows] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS cnt FROM departments'
+  );
+  if (Number(deptCountRows[0]?.cnt ?? 0) < SEED_DEPARTMENTS.length) {
+    const placeholders = SEED_DEPARTMENTS.map(() => '(?, ?, ?)').join(', ');
+    const values = SEED_DEPARTMENTS.flatMap((d) => [d.departmentId, d.name, d.code]);
+    await pool.query(
+      `INSERT IGNORE INTO departments (department_code, name, branch_code) VALUES ${placeholders}`,
+      values
+    );
+  }
+
   // Fast skip when cloud DB already has all book_copies and all seats (avoids 130+ remote RTTs on cold start)
   const [[copyCountRows], [seatCountRows]] = await Promise.all([
     pool.query<RowDataPacket[]>('SELECT COUNT(*) AS cnt FROM book_copies'),

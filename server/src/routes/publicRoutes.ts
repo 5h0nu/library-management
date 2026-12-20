@@ -185,7 +185,7 @@ publicRoutes.get('/floors/:id', async (req, res) => {
 // Complete Layout (Floors, Zones, Bookshelves, Furniture, Categories, Departments)
 publicRoutes.get('/layout', async (_req, res) => {
   try {
-    const [[floorRows], [zoneRows], [shelfRows], [layoutRows], [catRows]] =
+    const [[floorRows], [zoneRows], [shelfRows], [layoutRows], [catRows], [deptRows]] =
       await Promise.all([
         pool.query<RowDataPacket[]>(
           'SELECT * FROM floors ORDER BY floor_number ASC'
@@ -208,6 +208,9 @@ publicRoutes.get('/layout', async (_req, res) => {
         ),
         pool.query<RowDataPacket[]>(
           'SELECT * FROM book_categories ORDER BY id ASC'
+        ),
+        pool.query<RowDataPacket[]>(
+          'SELECT * FROM departments ORDER BY id ASC'
         ),
       ]);
 
@@ -281,7 +284,14 @@ publicRoutes.get('/layout', async (_req, res) => {
         name: String(c.name),
         color: String(c.color),
       })),
-      departments: SEED_DEPARTMENTS,
+      departments:
+        deptRows.length > 0
+          ? deptRows.map((d) => ({
+              departmentId: String(d.department_code),
+              name: String(d.name),
+              code: String(d.branch_code),
+            }))
+          : SEED_DEPARTMENTS,
     });
   } catch (err) {
     res.status(500).json({ error: String(err) });

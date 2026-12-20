@@ -5,6 +5,7 @@ import {
   sendVisitCheckInEmail,
 } from '../../../backend/src/services/emailService.js';
 import { validateEmailAddress } from '../../../config/mailer.js';
+import { resolveBranchCode } from '../../../src/data/seedLibrary.js';
 import { getFloorY } from '../../../src/utils/spatial.js';
 import { pool } from '../db/pool.js';
 import {
@@ -154,7 +155,7 @@ studentFlowRoutes.post('/students/register', async (req, res) => {
     const usn = String(req.body?.usn || '').trim().toUpperCase();
     const email = String(req.body?.email || '').trim().toLowerCase();
     const department = String(req.body?.department || 'Computer Science').trim();
-    const branch = String(req.body?.branch || department.slice(0, 3).toUpperCase());
+    const branch = resolveBranchCode(department, req.body?.branch);
     const semester = Math.max(1, Math.min(8, Number(req.body?.semester || 1)));
 
     if (!name || !usn || !email) {

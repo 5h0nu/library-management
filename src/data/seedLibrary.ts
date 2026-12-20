@@ -1923,6 +1923,11 @@ export const SEED_CATEGORIES: CategoryRecord[] = [
 
 export const SEED_DEPARTMENTS: DepartmentRecord[] = [
   { departmentId: 'dept-cs', name: 'Computer Science', code: 'CSE' },
+  {
+    departmentId: 'dept-aiml',
+    name: 'Artificial Intelligence & Machine Learning',
+    code: 'AIML',
+  },
   { departmentId: 'dept-is', name: 'Information Science', code: 'ISE' },
   { departmentId: 'dept-me', name: 'Mechanical Engineering', code: 'ME' },
   { departmentId: 'dept-ce', name: 'Civil Engineering', code: 'CV' },
@@ -1931,6 +1936,25 @@ export const SEED_DEPARTMENTS: DepartmentRecord[] = [
   { departmentId: 'dept-chm', name: 'Chemistry', code: 'CHM' },
   { departmentId: 'dept-mth', name: 'Mathematics', code: 'MTH' },
 ];
+
+export function resolveBranchCode(
+  department: string,
+  explicitBranch?: unknown
+): string {
+  const cleanExplicit = String(explicitBranch || '').trim().toUpperCase();
+  if (cleanExplicit) return cleanExplicit;
+  const normalizedDept = department.trim().toLowerCase();
+  const matched = SEED_DEPARTMENTS.find(
+    (d) =>
+      d.name.toLowerCase() === normalizedDept ||
+      d.code.toLowerCase() === normalizedDept
+  );
+  if (matched) return matched.code;
+  if (normalizedDept.includes('ai') || normalizedDept.includes('machine learning')) {
+    return 'AIML';
+  }
+  return department.slice(0, 3).toUpperCase() || 'CSE';
+}
 
 export const SEED_STUDENTS: StudentProfile[] = [
   {

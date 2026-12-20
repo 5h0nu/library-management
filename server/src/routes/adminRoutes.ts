@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { RowDataPacket } from 'mysql2/promise';
+import { resolveBranchCode } from '../../../src/data/seedLibrary.js';
 import { computeBookWorldPosition, getFloorY } from '../../../src/utils/spatial.js';
 import { pool } from '../db/pool.js';
 import { emitSocketEvent, getLiveActors } from '../realtime/liveState.js';
@@ -344,7 +345,7 @@ adminRoutes.post('/students', async (req, res) => {
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     const department = String(body.department || 'Computer Science').trim();
-    const branch = String(body.branch || department.slice(0, 3).toUpperCase());
+    const branch = resolveBranchCode(department, body.branch);
     const semester = Number(body.semester || 1);
 
     const [resDb] = await pool.query(
@@ -367,7 +368,7 @@ adminRoutes.post('/students/import-csv', async (req, res) => {
       const name = String(r.name || r.full_name || '').trim();
       const email = String(r.email || '').trim().toLowerCase();
       const department = String(r.department || 'Computer Science').trim();
-      const branch = String(r.branch || department.slice(0, 3).toUpperCase());
+      const branch = resolveBranchCode(department, r.branch);
       const semester = Number(r.semester || 1);
       if (!usn || !name || !email) continue;
       const code = `STU${Math.floor(1000 + Math.random() * 8999)}`;

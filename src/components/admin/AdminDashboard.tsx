@@ -1131,7 +1131,13 @@ export const AdminDashboard: React.FC = () => {
                   className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white"
                 >
                   <option value="All">All Branches</option>
-                  {['CSE', 'ISE', 'ME', 'CV', 'ECE'].map((br) => (
+                  {Array.from(
+                    new Set([
+                      ...state.departments.map((d) => d.code),
+                      'AIML',
+                      ...state.students.map((s) => s.branch).filter(Boolean),
+                    ])
+                  ).map((br) => (
                     <option key={br} value={br}>
                       {br}
                     </option>
