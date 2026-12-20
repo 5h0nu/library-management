@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Publicly readable library catalog and 3D layout
+    match /books/{bookId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /categories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /departments/{deptId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /library_zones/{zoneId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /bookshelves/{shelfId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /book_locations/{locId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /library_layout/{layoutId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Users & role profiles
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'student';
+      allow update, delete: if isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn();
+      allow update: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Circulation, reservations, fines
+    match /borrow_records/{recordId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /reservations/{reservationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin() || isSignedIn();
+    }
+
+    match /fines/{fineId} {
+      allow read: if isSignedIn();
+      allow update: if isAdmin() || isSignedIn();
+      allow create, delete: if isAdmin();
+    }
+
+    match /search_history/{searchId} {
+      allow read: if isSignedIn();
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
