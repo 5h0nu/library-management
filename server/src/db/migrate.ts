@@ -395,7 +395,32 @@ async function addColumnIfMissing(
 }
 
 export async function runMigrations(): Promise<void> {
+  // Fast-path check (1 RTT via pool): if DB + latest tables/columns already exist, skip DDL and extra TLS connection
+  try {
+    const [markerRows] = await pool.query<RowDataPacket[]>(
+      `SELECT COUNT(*) AS cnt
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = ?
+         AND (
+           (TABLE_NAME = 'departments' AND COLUMN_NAME = 'branch_code') OR
+           (TABLE_NAME = 'email_notifications' AND COLUMN_NAME = 'idempotency_key') OR
+           (TABLE_NAME = 'library_settings' AND COLUMN_NAME = 'return_desk_location') OR
+           (TABLE_NAME = 'borrow_records' AND COLUMN_NAME = 'condition_status') OR
+           (TABLE_NAME = 'elevator_state' AND COLUMN_NAME = 'cabin_y') OR
+           (TABLE_NAME = 'library_visits' AND COLUMN_NAME = 'is_seated') OR
+           (TABLE_NAME = 'books' AND COLUMN_NAME = 'late_fee_per_day')
+         )`,
+      [dbConfig.database]
+    );
+    if (Number(markerRows[0]?.cnt ?? 0) >= 7) {
+      return;
+    }
+  } catch {
+    // Database may not exist yet; fall through to ensureDatabaseExists()
+  }
+
   await ensureDatabaseExists();
+
   for (const sql of SCHEMA_STATEMENTS) {
     await pool.query(sql);
   }

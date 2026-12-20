@@ -8,6 +8,7 @@ import express from 'express';
 import { Server as SocketIOServer } from 'socket.io';
 import type { LiveStudentActor } from '../../src/types/library.js';
 import { ensureSeeded } from './db/seed.js';
+import { pool } from './db/pool.js';
 import {
   attachSocketIO,
   getLiveActors,
@@ -55,14 +56,32 @@ app.use('/api', studentFlowRoutes);
 app.use('/api', borrowReturnRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Serve built React frontend (`dist/`) in single-service production deployments (e.g. Render)
+// Alias /health for platforms checking /health instead of /api/health
+app.get('/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, database: 'mysql', service: 'libraverse-api' });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: String(err) });
+  }
+});
+
+// Serve built React frontend (`dist/`) in single-service production deployments (e.g. Render/Railway)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, '../../dist');
 const distIndex = path.join(distDir, 'index.html');
 if (fs.existsSync(distIndex)) {
   app.use(express.static(distDir));
-  app.get(/^(?!\/api|\/socket\.io).*/, (_req, res) => {
+  app.get(/^(?!\/api|\/socket\.io|\/health).*/, (_req, res) => {
     res.sendFile(distIndex);
+  });
+} else {
+  app.get('/', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'libraverse-api',
+      health: '/api/health',
+    });
   });
 }
 
@@ -87,12 +106,12 @@ io.on('connection', (socket) => {
 });
 
 async function bootstrap() {
-  await ensureSeeded(false);
-  await hydrateLiveActorsFromDb();
-
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`LIBRAVERSE API & Socket.IO server running on port ${PORT}`);
   });
+
+  await ensureSeeded(false);
+  await hydrateLiveActorsFromDb();
 }
 
 bootstrap().catch((err) => {
