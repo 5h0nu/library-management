@@ -292,16 +292,28 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({
         ]);
 
       setBackendConnected(true);
-      setState((prev) => ({
-        ...prev,
-        layout: layoutPayload.layout,
-        categories: layoutPayload.categories,
-        departments: layoutPayload.departments,
-        books,
-        seats,
-        elevatorState,
-        liveActors,
-      }));
+      setState((prev) => {
+        const mergedDepts = [...(layoutPayload.departments || [])];
+        for (const sd of SEED_DEPARTMENTS) {
+          if (
+            !mergedDepts.some(
+              (d) => d.code.toUpperCase() === sd.code.toUpperCase()
+            )
+          ) {
+            mergedDepts.push(sd);
+          }
+        }
+        return {
+          ...prev,
+          layout: layoutPayload.layout,
+          categories: layoutPayload.categories,
+          departments: mergedDepts,
+          books,
+          seats,
+          elevatorState,
+          liveActors,
+        };
+      });
     } catch {
       setBackendConnected(false);
     }

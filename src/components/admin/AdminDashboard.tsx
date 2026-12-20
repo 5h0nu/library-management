@@ -1054,17 +1054,22 @@ export const AdminDashboard: React.FC = () => {
                   />
                   <select
                     value={studentForm.department}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextDept = e.target.value;
+                      const matched = state.departments.find(
+                        (d) => d.name === nextDept
+                      );
                       setStudentForm({
                         ...studentForm,
-                        department: e.target.value,
-                      })
-                    }
+                        department: nextDept,
+                        branch: matched ? matched.code : studentForm.branch,
+                      });
+                    }}
                     className="rounded-lg border border-white/10 bg-slate-900 px-2 py-2 text-white"
                   >
                     {state.departments.map((d) => (
                       <option key={d.departmentId} value={d.name}>
-                        {d.name}
+                        {d.name} ({d.code})
                       </option>
                     ))}
                   </select>
