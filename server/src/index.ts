@@ -26,7 +26,15 @@ const rawOrigins = [process.env.CLIENT_ORIGIN, process.env.FRONTEND_URL]
   .filter(Boolean)
   .flatMap((v) => String(v).split(','))
   .map((s) => s.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map((s) => {
+    if (s === '*') return s;
+    try {
+      return new URL(s).origin;
+    } catch {
+      return s.replace(/\/+$/, '');
+    }
+  });
 
 const corsOrigin: boolean | string[] =
   rawOrigins.length === 0 || rawOrigins.includes('*')
